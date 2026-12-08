@@ -1,6 +1,21 @@
-# 결정사항
+# treediff 첫 구현 (0.0.1)
 
-2026-12-08 첫 구현(0.0.1) 때 정한 내용이다. 각 항목에 근거로 삼은 것과 아직 확인하지 않은 것을 함께 적었다.
+shapeflow를 적용하기 전에 진행한 첫 구현의 기록이다. 당시 `docs/decisions.md`에 있던 결정 기록을 shapeflow 전환 때 이 디렉토리로 옮겼다. 아래의 파일 경로(`src/...`, `package.json` 등)는 `code/`로 옮기기 전 기준이다.
+지금도 유효한 제약은 `code/SPEC.md`로 옮겼다.
+
+## 의뢰
+
+- VS Code·Cursor extension을 만든다.
+  1. Source Control Graph에서 commit을 골라 현재 working tree와 diff한다.
+  2. 되면 좋은 것: Explorer에서 폴더 두 개를 골라 폴더 diff를 한다.
+  3. UI: 양쪽의 파일 차이(추가·삭제·변경) 목록이 있고, 파일을 누르면 VS Code의 diff를 연다. 한 화면을 위아래로 나눌 필요 없이, 목록 화면과 diff 화면이 따로 있어도 된다.
+- Graph 우클릭 메뉴(proposed API)를 일반 배포에서 쓸 수 없으면 개인용으로 쓰고, GitHub repo의 tag Release에 vsix만 올린다.
+- 사용자가 자리를 비운 동안 진행했다. 실행이 막히는 문제가 아니면 알아서 정하고, 결정사항은 문서로 남긴다.
+
+## 종결 메모
+
+- 2026-12-09 `v0.0.1`을 GitHub Release로 배포했다. Release workflow의 action은 그 뒤 v7로 올리고 수동 실행(dry run)을 추가했다(1번 항목).
+- 2026-12-09 shapeflow 형식으로 전환하면서 이 기록을 `shape/closed/`로 옮겼다.
 
 ## 1. 배포: Marketplace 대신 GitHub Release의 vsix
 

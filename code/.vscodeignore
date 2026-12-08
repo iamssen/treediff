@@ -1,14 +1,8 @@
 # Source and tooling
-.vscode/**
 .vscode-test/**
-.github/**
-.claude/**
-docs/**
 src/**
 out/test/**
-.gitignore
-CLAUDE.md
-AGENTS.md
+SPEC.md
 **/tsconfig.json
 **/eslint.config.mjs
 **/*.map

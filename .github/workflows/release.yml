@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# npm 패키지이자 extension 루트는 code/다.
+defaults:
+  run:
+    working-directory: code
+
 jobs:
   release:
     runs-on: ubuntu-latest

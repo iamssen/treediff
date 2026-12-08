@@ -9,7 +9,7 @@ VS Code / Cursor에서 두 가지를 비교해서 **파일 목록**으로 보여
 
 ## 설치
 
-Marketplace에는 올리지 않고 GitHub Release에 vsix를 올린다. 이유는 [docs/decisions.md](docs/decisions.md) 참고.
+Marketplace에는 올리지 않고 GitHub Release에 vsix를 올린다. 이유는 [code/SPEC.md](code/SPEC.md) 참고.
 
 1. [Releases](https://github.com/iamssen/treediff/releases)에서 `treediff-<version>.vsix`를 받는다.
 2. 설치한다.
@@ -67,6 +67,12 @@ Graph의 commit 우클릭 메뉴(`scm/historyItem/context`)는 VS Code의 **prop
 
 ## 개발
 
+구현 코드와 npm 패키지는 `code/`에 있다. npm 명령은 `code/`에서 실행한다. 작업 방식은 [shapeflow](AGENTS.md)를 따르고, 지난 작업 기록은 `shape/closed/`에 있다.
+
+```bash
+cd code
+```
+
 ```bash
 npm install
 ```
@@ -89,7 +95,7 @@ VSCODE_TEST_EXECUTABLE="/Applications/Cursor.app/Contents/MacOS/Cursor" npm test
 
 ## 릴리스
 
-1. `package.json`의 `version`과 `CHANGELOG.md`를 갱신하고 commit한다.
+1. `code/package.json`의 `version`과 `code/CHANGELOG.md`를 갱신하고 commit한다.
 2. 태그를 push한다. GitHub Actions(`.github/workflows/release.yml`)가 vsix를 빌드해서 Release에 첨부한다.
 
 ```bash
@@ -100,8 +106,8 @@ git tag v0.0.1
 git push origin main v0.0.1
 ```
 
-태그가 `package.json`의 version과 다르면 workflow가 실패한다.
+태그가 `code/package.json`의 version과 다르면 workflow가 실패한다.
 
 Release를 만들지 않고 workflow만 확인하려면 Actions 화면에서 `Release` workflow를 수동 실행한다. lint와 패키징까지만 한다.
 
-로컬에서 vsix만 만들려면 `npm run package`를 실행한다.
+로컬에서 vsix만 만들려면 `code/`에서 `npm run package`를 실행한다.
