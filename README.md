@@ -37,7 +37,7 @@ Graph의 commit 우클릭 메뉴(`scm/historyItem/context`)는 VS Code의 **prop
 
 파일 위치: VS Code는 `~/.vscode/argv.json`, Cursor는 `~/.cursor/argv.json`.
 
-> Cursor에서 이 설정이 동작하는지는 아직 확인하지 않았다. Cursor도 VS Code 기반이라 같은 방식으로 동작할 가능성이 높다.
+> Cursor 3.33은 명령줄 인자 `--enable-proposed-api iamssen.treediff`로 실행했을 때 이 proposal을 거부하지 않았다(통합 테스트로 확인). `argv.json` 설정으로 켜지는지와 Graph 화면에 메뉴가 실제로 뜨는지는 아직 확인하지 않았다.
 
 ## 사용법
 
@@ -77,10 +77,14 @@ npm run compile
 
 VS Code에서 `F5`(Run Extension)를 누르면 Extension Development Host가 뜬다. 개발 모드에서는 stable VS Code라도 proposed API가 허용되지 않는다. 그래서 Graph 메뉴까지 보려면 `.vscode/launch.json`의 args에 `--enable-proposed-api=iamssen.treediff`가 들어 있어야 한다. 현재 설정에 이미 들어 있다.
 
-통합 테스트는 설치된 VS Code로 실행한다.
+통합 테스트는 설치된 VS Code나 Cursor로 실행한다. 테스트용 폴더와 git repo는 테스트가 임시 폴더에 직접 만든다.
 
 ```bash
 VSCODE_TEST_EXECUTABLE="/Applications/Visual Studio Code.app/Contents/MacOS/Code" npm test
+```
+
+```bash
+VSCODE_TEST_EXECUTABLE="/Applications/Cursor.app/Contents/MacOS/Cursor" npm test
 ```
 
 ## 릴리스

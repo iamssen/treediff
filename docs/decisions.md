@@ -16,7 +16,7 @@
 - 허용하지 않은 상태에서 어떻게 되는지 실제로 돌려서 확인했다.
   - extension은 정상 동작하고 Graph 메뉴 항목만 빠진다.
   - 로그에는 `CANNOT USE these API proposals`, `scm/historyItem/context is a proposed menu identifier`가 찍힌다.
-  - 통합 테스트 3건은 그 상태에서도 모두 통과했다.
+  - 통합 테스트 24건은 그 상태에서도 모두 통과했다.
 
 ## 2. Graph 메뉴 없이도 쓸 수 있는 진입점을 둔다
 
@@ -55,7 +55,10 @@
 - 왼쪽 내용은 `api.toGitUri(uri, ref)`(`git:` scheme)로 읽는다. 테스트에서 commit 시점 내용이 맞게 나오는 것을 확인했다.
 - untracked 파일은 `git diff`에 포함되지 않는다. 그래서 `repository.state`의 `workingTreeChanges`와 `untrackedChanges`에서 UNTRACKED 항목을 골라 "추가됨"으로 넣는다.
   - `treediff.git.includeUntracked`로 끌 수 있다.
-- `diffWith`는 rename 감지 옵션을 넘기지 않는다. 그래서 이름 변경은 보통 삭제 + 추가 두 항목으로 나온다. git extension API의 한계라 그대로 두었다.
+- `diffWith`는 rename 감지 옵션을 따로 넘기지 않지만, git 기본값(`diff.renames=true`, git 2.9부터)으로 rename이 감지된다.
+  - `git mv`처럼 index에 올라간 이동은 "이름 변경" 한 항목으로 나온다(`← 원래 경로` 표시, 왼쪽은 원래 경로의 commit 시점 내용).
+  - index에 올리지 않고 옮긴 파일은 삭제 + untracked 추가 두 항목으로 나온다. 새 경로가 git에 아직 추적되지 않기 때문이다.
+  - git 2.56.1에서 테스트로 확인했다. 사용자가 `diff.renames=false`로 설정했다면 결과가 다를 수 있다.
 - repository 상태가 바뀌면 750ms debounce 후 자동으로 다시 계산한다. view가 안 보일 때는 표시만 해 두고, 다시 보일 때 계산한다.
 
 ## 7. 폴더 비교 방식
@@ -67,7 +70,7 @@
 - symlink로 연결된 폴더는 순환할 수 있어서 따라가지 않는다.
 - 폴더 비교는 자동 refresh를 하지 않는다. Refresh 버튼으로 다시 계산한다.
 - Explorer 다중 선택에서는 VS Code가 넘겨준 선택 배열의 첫 번째를 왼쪽으로 둔다. 순서가 마음에 안 들면 Swap 버튼을 쓴다.
-- 대용량 폴더에서 성능은 측정하지 않았다.
+- 대용량 폴더: 파일 5,000개(차이 14개) + 20MB 파일 2개(하나는 마지막 바이트만 다름)를 이 Mac에서 0.35~0.5초 안에 비교했다(통합 테스트 로그). 더 큰 폴더나 네트워크 파일시스템은 측정하지 않았다.
 
 ## 8. 프로젝트 구성
 
@@ -77,31 +80,63 @@
   - Cursor 3.33이 VS Code 1.147 기반이라(`product.json`의 `vscodeVersion`) 여유가 있다.
   - `vscode.changes`나 `TreeView.badge` 같은 API가 이 범위 안에 있다.
 - git extension 타입은 VS Code 저장소의 `extensions/git/src/api/git.d.ts`를 그대로 복사했다(`src/typings/git.d.ts`, MIT).
-- 통합 테스트는 설치된 VS Code(`VSCODE_TEST_EXECUTABLE`)로 실행하고, `--enable-proposed-api iamssen.treediff`를 넘긴다.
+- 통합 테스트는 설치된 VS Code나 Cursor(`VSCODE_TEST_EXECUTABLE`)로 실행하고, `--enable-proposed-api iamssen.treediff`를 넘긴다.
+  - 테스트 파일: `unit.test.ts`(인자 해석, swap, decoration), `folder.test.ts`, `git.test.ts`. 공통 함수는 `helpers.ts`.
+  - git 테스트 동안에만 `git.openRepositoryInParentFolders`를 `always`로 바꾸고, 끝나면 원래 값으로 돌린다. 이유는 9번 항목.
   - built-in git extension이 필요해서 `--disable-extensions`는 쓰지 않는다.
+
+## 9. Cursor의 git API 차이
+
+- Cursor 3.33의 git extension은 `api.openRepository(uri)`에서 `openIfParent`를 넘기지 않는다. VS Code 1.149는 `{ openIfClosed: true, openIfParent: true }`를 넘긴다.
+  - 근거: 두 앱의 `extensions/git/dist/main.js`를 직접 비교했다.
+  - 그래서 Cursor에서는 워크스페이스 밖 repo를 `openRepository`로 열 수 없다(`git.openRepositoryInParentFolders`가 기본값 `prompt`일 때). Git 로그에는 `rev-parse --show-toplevel`까지만 찍히고 조용히 `null`이 돌아온다.
+- 실사용 영향은 작다고 판단했다.
+  - Graph에 보이는 repo는 이미 열려 있으므로 `getRepository`로 바로 찾는다. `openRepository`는 그 경우가 아닐 때의 fallback이다.
+  - Command Palette 진입점은 이미 열린 repo(`api.repositories`) 중에서 고른다.
+- 코드는 바꾸지 않았고, 테스트에서만 위 설정을 켠다.
 
 ## 검증한 것
 
-`src/test/extension.test.ts` 통합 테스트 3건을 설치된 VS Code 1.149로 돌렸고 모두 통과했다.
+2026-12-09 기준. 통합 테스트 24건을 다음 세 조합으로 돌렸고 모두 통과했다.
 
+- VS Code 1.149, proposed API 허용
+- VS Code 1.149, proposed API 미허용 (로그에 proposal 거부만 찍히고 Graph 메뉴만 빠짐)
+- Cursor 3.33, proposed API 허용 (로그에 proposal 거부 없음)
+
+테스트가 확인하는 내용:
+
+- Graph 메뉴 인자 해석
+  - extHost가 넘기는 `SourceControl`, `SourceControlHistoryItem` 모양
+  - 순서가 바뀌거나 배열로 감싸인 경우
+  - `displayId`나 `subject`가 없는 경우, SourceControl을 commit으로 잘못 읽지 않는지
+  - 인자가 없거나 repo가 아닌 경로일 때 기존 비교를 유지하는지
 - 폴더 비교
-  - 추가, 삭제, 크기 차이, 같은 크기의 내용 차이를 구분한다.
-  - `node_modules`를 제외한다.
-  - diff 탭의 양쪽 URI가 맞고, 빈 쪽은 빈 문서로 열린다.
-  - swap하면 추가와 삭제가 뒤집힌다.
-  - tree 모드에서 폴더를 합치고 정렬하며, list 모드에서는 경로를 description으로 보여준다.
-  - A/D/M/R 배지가 붙는다.
-- 폴더가 두 개가 아닌 선택은 무시한다.
+  - 추가, 삭제, 크기 차이, 같은 크기의 내용 차이, 바이너리 파일
+  - 공백, 한글, `#`, `%`, `?`가 들어간 이름에서 diff와 빈 쪽 문서가 맞게 열리는지
+  - 한쪽은 파일이고 다른 쪽은 같은 이름의 폴더인 경우, tree item id가 겹치지 않는지
+  - 같은 폴더는 차이 없음으로 나오고, 빈 폴더 차이는 무시
+  - Select for Compare → Compare with Selected 흐름, 두 폴더가 아닌 선택 거부(폴더 1개, 폴더+파일, 폴더 3개)
+  - 제외 설정을 바꾸면 다시 계산하고, 되돌리면 원래대로
+  - swap 뒤 diff 방향, Open File이 존재하는 쪽을 여는지, Clear 뒤 빈 상태에서 view 명령이 무시되는지
+  - 파일 5,000개 + 20MB 파일 2개
 - Commit 비교
-  - 두 commit 이후의 committed, staged, unstaged, untracked, 삭제 변경을 모두 잡는다.
-  - `git:` URI로 열린 왼쪽 내용이 commit 시점과 같다.
-
-proposed API를 끈 상태에서도 같은 3건이 통과했다.
+  - committed, staged, unstaged, untracked, 삭제 변경, `.gitignore`로 무시한 파일 제외
+  - staged rename과 index에 올리지 않은 이동
+  - 한글과 공백이 들어간 경로, 깊은 폴더
+  - hash 외에 tag, branch, `main~1`, `HEAD~1` ref, 없는 ref는 에러
+  - working tree가 바뀌면 자동으로 다시 계산
+  - untracked 설정을 끄고 켰을 때
+  - swap 뒤 라벨과 diff 방향
+- 배포
+  - 깨끗한 clone에서 workflow 단계(`npm ci`, lint, 태그와 version 비교, `vsce package`)를 로컬로 실행해 vsix가 만들어졌다. 태그가 version과 다르면 검사에서 걸렸다.
+  - vsix에는 `out/*.js`, `package.json`, README, CHANGELOG, LICENSE, 아이콘만 들어간다(테스트 코드와 소스 제외).
+  - 만든 vsix를 VS Code와 Cursor CLI로 임시 extensions 폴더에 설치했고 `iamssen.treediff@0.0.1`로 잡혔다. 평소 쓰는 extensions 폴더에는 설치하지 않았다.
 
 ## 아직 확인하지 않은 것
 
-- 화면. 테스트는 API 수준(TreeItem, 탭 입력, 문서 내용)에서만 확인했다. 이 세션에는 화면 캡처 권한이 없어서 실제 렌더링은 보지 못했다.
+- 화면. 테스트는 API 수준(TreeItem, 탭 입력, 문서 내용)에서만 확인했다. 실제 렌더링(아이콘, 배지 색, 진행 표시줄)은 보지 못했다.
 - 실제 Source Control Graph에서 우클릭 메뉴가 뜨는지. 테스트는 명령을 직접 호출했다.
-- Cursor에서의 동작 전체: argv.json의 proposed API 허용, Graph 메뉴, 설치.
-- GitHub Actions release workflow. 아직 원격 저장소가 없어서 돌려보지 않았다. YAML 문법만 확인했다.
-- 대용량 폴더와 바이너리 파일에서의 동작.
+  - Cursor 워크벤치 코드에 `scm/historyItem/context` 메뉴 id가 등록되어 있는 것까지만 확인했다.
+- Cursor에서 `argv.json`의 `enable-proposed-api`가 먹는지. 테스트는 명령줄 인자로 넘겼다.
+- Command Palette의 commit 선택 QuickPick 조작. 같은 ref 처리 경로(`GitWorkingTreeComparison`)는 테스트했지만 QuickPick 입력 자체는 자동화하지 않았다.
+- GitHub Actions에서의 실제 실행과 Release 생성. 원격 저장소가 아직 없다. CI에서는 통합 테스트를 돌리지 않는다(화면이 필요해서).

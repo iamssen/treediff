@@ -41,7 +41,7 @@ export class ChangeDecorationProvider implements vscode.FileDecorationProvider {
 			return undefined;
 		}
 		const kind = new URLSearchParams(uri.query).get('kind') as ChangeKind | null;
-		if (!kind || !(kind in kindInfo)) {
+		if (!kind || !Object.hasOwn(kindInfo, kind)) {
 			return undefined;
 		}
 		const info = kindInfo[kind];
