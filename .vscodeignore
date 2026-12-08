@@ -1,0 +1,26 @@
+# Source and tooling
+.vscode/**
+.vscode-test/**
+.github/**
+.claude/**
+docs/**
+src/**
+out/test/**
+.gitignore
+CLAUDE.md
+AGENTS.md
+**/tsconfig.json
+**/eslint.config.mjs
+**/*.map
+**/*.ts
+**/.vscode-test.*
+
+# Build artifacts
+*.vsix
+
+# Logs, secrets, OS files
+**/*.log
+**/.env
+**/.env.*
+**/.DS_Store
+**/Thumbs.db

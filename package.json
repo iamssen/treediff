@@ -1,0 +1,327 @@
+{
+  "name": "treediff",
+  "displayName": "TreeDiff",
+  "description": "Compare a commit with the working tree, or two folders, as a file list that opens VS Code's diff editor.",
+  "version": "0.0.1",
+  "publisher": "iamssen",
+  "author": {
+    "name": "SSen"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iamssen/treediff.git"
+  },
+  "bugs": {
+    "url": "https://github.com/iamssen/treediff/issues"
+  },
+  "homepage": "https://github.com/iamssen/treediff#readme",
+  "keywords": [
+    "diff",
+    "compare",
+    "folder compare",
+    "directory diff",
+    "git",
+    "commit",
+    "working tree"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "enabledApiProposals": [
+    "contribSourceControlHistoryItemMenu"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "treediff.compareHistoryItemWithWorkingTree",
+        "title": "Compare with Working Tree (TreeDiff)",
+        "category": "TreeDiff"
+      },
+      {
+        "command": "treediff.compareCommitWithWorkingTree",
+        "title": "Compare Commit with Working Tree...",
+        "category": "TreeDiff",
+        "icon": "$(git-commit)"
+      },
+      {
+        "command": "treediff.compareSelectedFolders",
+        "title": "Compare Folders (TreeDiff)",
+        "category": "TreeDiff"
+      },
+      {
+        "command": "treediff.selectFolderForCompare",
+        "title": "Select Folder for Compare (TreeDiff)",
+        "category": "TreeDiff"
+      },
+      {
+        "command": "treediff.compareWithSelectedFolder",
+        "title": "Compare with Selected Folder (TreeDiff)",
+        "category": "TreeDiff"
+      },
+      {
+        "command": "treediff.compareFolders",
+        "title": "Compare Folders...",
+        "category": "TreeDiff",
+        "icon": "$(files)"
+      },
+      {
+        "command": "treediff.openDiff",
+        "title": "Open Diff",
+        "category": "TreeDiff"
+      },
+      {
+        "command": "treediff.openFile",
+        "title": "Open File",
+        "category": "TreeDiff",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "treediff.openAllChanges",
+        "title": "Open All Changes",
+        "category": "TreeDiff",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "treediff.refresh",
+        "title": "Refresh",
+        "category": "TreeDiff",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "treediff.swap",
+        "title": "Swap Left and Right",
+        "category": "TreeDiff",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "treediff.viewAsTree",
+        "title": "View as Tree",
+        "category": "TreeDiff",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "treediff.viewAsList",
+        "title": "View as List",
+        "category": "TreeDiff",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "treediff.clear",
+        "title": "Clear Comparison",
+        "category": "TreeDiff",
+        "icon": "$(clear-all)"
+      }
+    ],
+    "menus": {
+      "scm/historyItem/context": [
+        {
+          "command": "treediff.compareHistoryItemWithWorkingTree",
+          "when": "scmProvider == git && !listMultiSelection",
+          "group": "5_compare@9"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "treediff.compareSelectedFolders",
+          "when": "explorerResourceIsFolder && listMultiSelection",
+          "group": "3_compare@10"
+        },
+        {
+          "command": "treediff.selectFolderForCompare",
+          "when": "explorerResourceIsFolder && !listMultiSelection",
+          "group": "3_compare@11"
+        },
+        {
+          "command": "treediff.compareWithSelectedFolder",
+          "when": "explorerResourceIsFolder && !listMultiSelection && treediff.hasSelectedFolder",
+          "group": "3_compare@12"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "treediff.openAllChanges",
+          "when": "view == treediff.changes && treediff.hasEntries",
+          "group": "navigation@1"
+        },
+        {
+          "command": "treediff.swap",
+          "when": "view == treediff.changes && treediff.hasComparison",
+          "group": "navigation@2"
+        },
+        {
+          "command": "treediff.refresh",
+          "when": "view == treediff.changes && treediff.hasComparison",
+          "group": "navigation@3"
+        },
+        {
+          "command": "treediff.viewAsList",
+          "when": "view == treediff.changes && treediff.viewMode == tree",
+          "group": "navigation@4"
+        },
+        {
+          "command": "treediff.viewAsTree",
+          "when": "view == treediff.changes && treediff.viewMode == list",
+          "group": "navigation@4"
+        },
+        {
+          "command": "treediff.clear",
+          "when": "view == treediff.changes && treediff.hasComparison",
+          "group": "navigation@5"
+        },
+        {
+          "command": "treediff.compareCommitWithWorkingTree",
+          "when": "view == treediff.changes",
+          "group": "1_new@1"
+        },
+        {
+          "command": "treediff.compareFolders",
+          "when": "view == treediff.changes",
+          "group": "1_new@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "treediff.openFile",
+          "when": "view == treediff.changes && viewItem == treediff.file",
+          "group": "inline"
+        },
+        {
+          "command": "treediff.openFile",
+          "when": "view == treediff.changes && viewItem == treediff.file",
+          "group": "1_open@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "treediff.compareHistoryItemWithWorkingTree",
+          "when": "false"
+        },
+        {
+          "command": "treediff.compareSelectedFolders",
+          "when": "false"
+        },
+        {
+          "command": "treediff.selectFolderForCompare",
+          "when": "false"
+        },
+        {
+          "command": "treediff.compareWithSelectedFolder",
+          "when": "false"
+        },
+        {
+          "command": "treediff.openDiff",
+          "when": "false"
+        },
+        {
+          "command": "treediff.openFile",
+          "when": "false"
+        },
+        {
+          "command": "treediff.openAllChanges",
+          "when": "treediff.hasEntries"
+        },
+        {
+          "command": "treediff.refresh",
+          "when": "treediff.hasComparison"
+        },
+        {
+          "command": "treediff.swap",
+          "when": "treediff.hasComparison"
+        },
+        {
+          "command": "treediff.clear",
+          "when": "treediff.hasComparison"
+        },
+        {
+          "command": "treediff.viewAsTree",
+          "when": "treediff.viewMode == list"
+        },
+        {
+          "command": "treediff.viewAsList",
+          "when": "treediff.viewMode == tree"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "treediff",
+          "title": "TreeDiff",
+          "icon": "media/treediff.svg"
+        }
+      ]
+    },
+    "views": {
+      "treediff": [
+        {
+          "id": "treediff.changes",
+          "name": "Changes"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "treediff.changes",
+        "contents": "Compare a commit with the working tree, or two folders.\n[Compare Commit with Working Tree](command:treediff.compareCommitWithWorkingTree)\n[Compare Folders](command:treediff.compareFolders)\nYou can also right-click a commit in the Source Control Graph, or select two folders in the Explorer."
+      }
+    ],
+    "configuration": {
+      "title": "TreeDiff",
+      "properties": {
+        "treediff.viewMode": {
+          "type": "string",
+          "enum": [
+            "tree",
+            "list"
+          ],
+          "default": "tree",
+          "description": "How the Changes view shows files."
+        },
+        "treediff.folderCompare.excludeNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".git",
+            "node_modules",
+            ".DS_Store"
+          ],
+          "description": "File or folder names skipped when comparing folders. Matched against every path segment."
+        },
+        "treediff.git.includeUntracked": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include untracked files as added files when comparing a commit with the working tree."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^24.19.4",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
