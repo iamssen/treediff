@@ -1,10 +1,12 @@
 name: Release
 
 # v* 태그를 push하면 vsix를 빌드해서 GitHub Release에 첨부한다.
+# Actions 화면에서 수동 실행(workflow_dispatch)하면 lint와 패키징까지만 하는 dry run이 된다.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,29 +15,40 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          # 배포 workflow라서 cache poisoning을 피하려고 npm 캐시를 쓰지 않는다(setup-node 문서 권장).
+          package-manager-cache: false
 
       - run: npm ci
 
       - run: npm run lint
 
+      - name: Read the version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Check that the tag matches package.json
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version="v$(node -p "require('./package.json').version")"
-          if [ "$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $version"
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version v$VERSION"
             exit 1
           fi
 
       - name: Package
-        run: npx vsce package --out "treediff-${GITHUB_REF_NAME#v}.vsix"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: npx vsce package --out "treediff-$VERSION.vsix"
 
       - name: Create release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "treediff-${GITHUB_REF_NAME#v}.vsix" --title "$GITHUB_REF_NAME" --generate-notes
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" "treediff-$VERSION.vsix" --title "$GITHUB_REF_NAME" --generate-notes

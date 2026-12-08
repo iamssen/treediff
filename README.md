@@ -102,4 +102,6 @@ git push origin main v0.0.1
 
 태그가 `package.json`의 version과 다르면 workflow가 실패한다.
 
+Release를 만들지 않고 workflow만 확인하려면 Actions 화면에서 `Release` workflow를 수동 실행한다. lint와 패키징까지만 한다.
+
 로컬에서 vsix만 만들려면 `npm run package`를 실행한다.

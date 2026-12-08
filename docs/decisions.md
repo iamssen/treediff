@@ -11,6 +11,10 @@
   - 사용자가 `--enable-proposed-api <id>`를 직접 켠 경우
   - 이 Mac의 VS Code 1.149와 Cursor 3.33의 `product.json`에는 이 proposal을 허용받은 extension이 하나도 없었다.
 - 따라서 Marketplace에 올려도 일반 사용자에게는 Graph 메뉴가 뜨지 않는다. 개인용으로 쓰기로 하고, 배포는 v* 태그를 push하면 GitHub Actions가 vsix를 Release에 첨부하는 방식으로 정했다.
+  - 2026-12-09 `v0.0.1` 태그로 실제 실행해서 Release와 vsix 첨부까지 확인했다.
+  - 그때 `actions/checkout@v4`, `actions/setup-node@v4`가 Node.js 20 대상이라는 경고가 나와서 둘 다 v7(`node24`)로 올렸다.
+  - setup-node 문서가 배포 workflow에는 cache poisoning 위험 때문에 `package-manager-cache: false`를 권장해서 npm 캐시를 껐다.
+  - Actions 화면에서 수동 실행(`workflow_dispatch`)하면 태그 검사와 Release 생성을 건너뛰는 dry run이 된다. Release를 만들지 않고 workflow를 확인하려고 추가했다.
 - 사용자 쪽 활성화 방법은 `argv.json`의 `"enable-proposed-api": ["iamssen.treediff"]`이다.
   - 근거: `src/mainImpl.ts`가 이 키를 읽어 `--enable-proposed-api`로 넘긴다.
 - 허용하지 않은 상태에서 어떻게 되는지 실제로 돌려서 확인했다.
@@ -139,4 +143,4 @@
   - Cursor 워크벤치 코드에 `scm/historyItem/context` 메뉴 id가 등록되어 있는 것까지만 확인했다.
 - Cursor에서 `argv.json`의 `enable-proposed-api`가 먹는지. 테스트는 명령줄 인자로 넘겼다.
 - Command Palette의 commit 선택 QuickPick 조작. 같은 ref 처리 경로(`GitWorkingTreeComparison`)는 테스트했지만 QuickPick 입력 자체는 자동화하지 않았다.
-- GitHub Actions에서의 실제 실행과 Release 생성. 원격 저장소가 아직 없다. CI에서는 통합 테스트를 돌리지 않는다(화면이 필요해서).
+- CI에서는 통합 테스트를 돌리지 않는다(화면이 필요해서). Release workflow는 lint와 패키징만 한다.
