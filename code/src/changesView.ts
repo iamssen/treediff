@@ -30,22 +30,29 @@ const kindInfo: Record<ChangeKind, { badge: string; label: string; color: string
 	renamed: { badge: 'R', label: 'Renamed', color: 'gitDecoration.renamedResourceForeground' },
 };
 
-function itemUri(itemPath: string, kind?: ChangeKind): vscode.Uri {
-	return vscode.Uri.from({ scheme: ITEM_SCHEME, path: '/' + itemPath, query: kind ? `kind=${kind}` : undefined });
+function itemUri(itemPath: string, kind?: ChangeKind, dimmed = false): vscode.Uri {
+	const query = kind ? `kind=${kind}${dimmed ? '&dim=1' : ''}` : undefined;
+	return vscode.Uri.from({ scheme: ITEM_SCHEME, path: '/' + itemPath, query });
 }
 
-/** Changes view의 파일 항목에 A/D/M/R 배지와 git 색상을 붙인다. */
+/** Changes view의 파일 항목에 A/D/M/R 배지와 git 색상을 붙인다. 내용이 그대로인 rename은 흐리게 보인다. */
 export class ChangeDecorationProvider implements vscode.FileDecorationProvider {
 	provideFileDecoration(uri: vscode.Uri): vscode.FileDecoration | undefined {
 		if (uri.scheme !== ITEM_SCHEME) {
 			return undefined;
 		}
-		const kind = new URLSearchParams(uri.query).get('kind') as ChangeKind | null;
+		const params = new URLSearchParams(uri.query);
+		const kind = params.get('kind') as ChangeKind | null;
 		if (!kind || !Object.hasOwn(kindInfo, kind)) {
 			return undefined;
 		}
 		const info = kindInfo[kind];
-		return new vscode.FileDecoration(info.badge, info.label, new vscode.ThemeColor(info.color));
+		const dimmed = params.get('dim') === '1';
+		return new vscode.FileDecoration(
+			info.badge,
+			dimmed ? `${info.label} (content unchanged)` : info.label,
+			new vscode.ThemeColor(dimmed ? 'disabledForeground' : info.color),
+		);
 	}
 }
 
@@ -114,6 +121,8 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 	private entries: DiffEntry[] = [];
 	private swapped = false;
 	private roots: Node[] = [];
+	/** Expand All을 누를 때마다 올린다. 폴더 항목의 id가 바뀌면 VS Code가 접힘 상태를 버리고 다시 펼친다. */
+	private expandGeneration = 0;
 
 	private loadSequence = 0;
 	private loadCancellation: vscode.CancellationTokenSource | undefined;
@@ -121,7 +130,7 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 	private stale = false;
 
 	constructor() {
-		this.treeView = vscode.window.createTreeView(VIEW_ID, { treeDataProvider: this, showCollapseAll: true });
+		this.treeView = vscode.window.createTreeView(VIEW_ID, { treeDataProvider: this });
 		this.disposables.push(
 			this.treeView,
 			this.changeEmitter,
@@ -131,7 +140,7 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 				}
 			}),
 			vscode.workspace.onDidChangeConfiguration(event => {
-				if (event.affectsConfiguration('treediff.viewMode')) {
+				if (event.affectsConfiguration('treediff.viewMode') || event.affectsConfiguration('treediff.hideUnchangedRenames')) {
 					this.render();
 				}
 				if (event.affectsConfiguration('treediff.folderCompare') || event.affectsConfiguration('treediff.git')) {
@@ -146,6 +155,10 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 		return vscode.workspace.getConfiguration('treediff').get<ViewMode>('viewMode', 'tree');
 	}
 
+	private get hideUnchangedRenames(): boolean {
+		return vscode.workspace.getConfiguration('treediff').get<boolean>('hideUnchangedRenames', false);
+	}
+
 	get labels(): { left: string; right: string } {
 		if (!this.comparison) {
 			return { left: '', right: '' };
@@ -156,7 +169,8 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 
 	/** 현재 화면에 보이는 방향(swap 반영)의 항목들. */
 	get displayedEntries(): DiffEntry[] {
-		return this.swapped ? this.entries.map(swapEntry).sort(compareEntries) : this.entries;
+		const entries = this.swapped ? this.entries.map(swapEntry).sort(compareEntries) : this.entries;
+		return this.hideUnchangedRenames ? entries.filter(entry => !entry.contentUnchanged) : entries;
 	}
 
 	async show(comparison: Comparison): Promise<void> {
@@ -215,6 +229,15 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 		this.render();
 	}
 
+	collapseAll(): Thenable<unknown> {
+		return vscode.commands.executeCommand(`workbench.actions.treeView.${VIEW_ID}.collapseAll`);
+	}
+
+	expandAll(): void {
+		this.expandGeneration++;
+		this.render();
+	}
+
 	clear(): void {
 		this.disposeComparison();
 		this.comparison = undefined;
@@ -262,14 +285,12 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 		if (this.comparison) {
 			const { left, right } = this.labels;
 			this.treeView.description = `${left} ↔ ${right}`;
-			this.treeView.message = entries.length === 0 && this.loadCancellation === undefined ? 'No differences.' : undefined;
-			this.treeView.badge = entries.length > 0
-				? { value: entries.length, tooltip: `${entries.length} changed files` }
+			this.treeView.message = entries.length === 0 && this.loadCancellation === undefined
+				? (this.entries.length > 0 ? 'All changes are hidden by the filter.' : 'No differences.')
 				: undefined;
 		} else {
 			this.treeView.description = undefined;
 			this.treeView.message = undefined;
-			this.treeView.badge = undefined;
 		}
 
 		this.updateContext();
@@ -280,12 +301,14 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 		void vscode.commands.executeCommand('setContext', 'treediff.hasComparison', this.comparison !== undefined);
 		void vscode.commands.executeCommand('setContext', 'treediff.hasEntries', this.entries.length > 0);
 		void vscode.commands.executeCommand('setContext', 'treediff.viewMode', this.viewMode);
+		void vscode.commands.executeCommand('setContext', 'treediff.hasRenames', this.entries.some(entry => entry.kind === 'renamed'));
+		void vscode.commands.executeCommand('setContext', 'treediff.hideUnchangedRenames', this.hideUnchangedRenames);
 	}
 
 	getTreeItem(node: Node): vscode.TreeItem {
 		if (node.type === 'folder') {
 			const item = new vscode.TreeItem(node.name, vscode.TreeItemCollapsibleState.Expanded);
-			item.id = `folder:${node.path}`;
+			item.id = `folder:${this.expandGeneration}:${node.path}`;
 			item.resourceUri = itemUri(node.path);
 			item.iconPath = vscode.ThemeIcon.Folder;
 			item.tooltip = node.path;
@@ -293,7 +316,7 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 		}
 
 		const { entry } = node;
-		const item = new vscode.TreeItem(itemUri(entry.path, entry.kind), vscode.TreeItemCollapsibleState.None);
+		const item = new vscode.TreeItem(itemUri(entry.path, entry.kind, entry.contentUnchanged), vscode.TreeItemCollapsibleState.None);
 		item.id = `file:${entry.path}`;
 		item.iconPath = vscode.ThemeIcon.File;
 		item.contextValue = 'treediff.file';
@@ -309,7 +332,8 @@ export class ChangesView implements vscode.TreeDataProvider<Node>, vscode.Dispos
 		item.description = descriptions.length > 0 ? descriptions.join(' ') : undefined;
 
 		const { left, right } = this.labels;
-		item.tooltip = `${entry.path}\n${kindInfo[entry.kind].label} · ${left} ↔ ${right}`;
+		const unchanged = entry.contentUnchanged ? ' (content unchanged)' : '';
+		item.tooltip = `${entry.path}\n${kindInfo[entry.kind].label}${unchanged} · ${left} ↔ ${right}`;
 		item.command = { command: 'treediff.openDiff', title: 'Open Diff', arguments: [entry] };
 		return item;
 	}

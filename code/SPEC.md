@@ -19,6 +19,7 @@
 
 - 목록은 git extension API의 `repository.diffWith(ref)`(`git diff --name-status -z --diff-filter=ADMR <ref>`)로 얻는다. staged와 unstaged 변경이 모두 들어간다.
 - untracked 파일은 `git diff`에 없으므로 `repository.state`의 `workingTreeChanges`·`untrackedChanges`에서 UNTRACKED를 골라 추가로 넣는다. git extension 설정(`git.untrackedChanges`)에 따라 둘 중 한쪽에만 들어 있다.
+- rename 항목의 "내용 변화 없음"(`contentUnchanged`)은 유사도(R100)가 아니라 commit 쪽 blob(`repository.buffer`)과 working tree 파일의 바이트를 비교해 정한다. `diffWith`가 유사도를 주지 않고, 오른쪽이 미커밋 수정이 반영된 working tree라서 index 기준 유사도와 어긋날 수 있다.
 - rename은 git 기본값 `diff.renames=true`일 때만 감지된다. index에 올라간 이동(`git mv`)은 rename 한 항목, index에 올리지 않은 이동은 삭제 + untracked 추가 두 항목이다.
 - Cursor의 git API `openRepository`는 VS Code와 달리 `openIfParent`를 넘기지 않는다. 그래서 Cursor에서는 워크스페이스 밖 repo를 열지 못한다(`git.openRepositoryInParentFolders`가 기본값 `prompt`일 때 조용히 `null`). Graph에 보이는 repo는 이미 열려 있으므로 `getRepository`가 먼저 찾고, `openRepository`는 fallback이다.
 
@@ -27,6 +28,11 @@
 - 제외 규칙(`treediff.folderCompare.excludeNames`)은 glob이 아니라 경로 segment 이름이다.
 - symlink로 연결된 폴더는 순환할 수 있어서 따라가지 않는다. 파일 차이가 없는 빈 폴더는 차이로 보지 않는다.
 - 폴더 비교는 파일 변경을 감시하지 않는다. 다시 계산하려면 Refresh를 누른다. 설정이 바뀌면 다시 계산한다.
+
+## Changes view
+
+- Expand All은 TreeView API에 없어서 폴더 항목의 `id`에 세대 번호를 넣고 올리는 방식으로 만든다. `id`가 바뀐 항목은 VS Code가 새 항목으로 보고 `Expanded` 상태로 그린다. Collapse All은 built-in 명령 `workbench.actions.treeView.treediff.changes.collapseAll`을 부른다(`showCollapseAll`을 켜면 상단 아이콘이 고정되어 `...`로 옮길 수 없다).
+- 내용 변화 없는 rename의 dim은 file decoration 색(`disabledForeground`)으로 한다. TreeItem에는 항목을 흐리게 하는 속성이 없다.
 
 ## 테스트와 CI
 

@@ -124,7 +124,7 @@ export class GitWorkingTreeComparison implements Comparison {
 		const entries = new Map<string, DiffEntry>();
 
 		for (const change of changes) {
-			const entry = this.toEntry(root, ref, change);
+			const entry = await this.withContentCheck(this.toEntry(root, ref, change), ref, change);
 			entries.set(entry.path, entry);
 		}
 
@@ -143,6 +143,25 @@ export class GitWorkingTreeComparison implements Comparison {
 		}
 
 		return [...entries.values()].sort(compareEntries);
+	}
+
+	/**
+	 * rename 항목의 내용이 그대로인지 확인한다. diffWith는 유사도를 주지 않고, 오른쪽은 미커밋 수정이 반영된
+	 * working tree라서 유사도 대신 실제 내용을 바이트 단위로 비교한다.
+	 */
+	private async withContentCheck(entry: DiffEntry, ref: string, change: Change): Promise<DiffEntry> {
+		if (entry.kind !== 'renamed' || !entry.right) {
+			return entry;
+		}
+		try {
+			const [before, after] = await Promise.all([
+				this.repository.buffer(ref, toRelativePath(this.repository.rootUri, change.originalUri)),
+				vscode.workspace.fs.readFile(entry.right),
+			]);
+			return { ...entry, contentUnchanged: Buffer.compare(before, Buffer.from(after)) === 0 };
+		} catch {
+			return entry;
+		}
 	}
 
 	private toEntry(root: vscode.Uri, ref: string, change: Change): DiffEntry {

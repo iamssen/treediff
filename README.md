@@ -51,17 +51,23 @@ Graph의 commit 우클릭 메뉴(`scm/historyItem/context`)는 VS Code의 **prop
 
 `Changes` view 상단 버튼:
 
-- **Open All Changes**: 전체 변경을 multi-diff editor 하나로 이어서 본다.
-- **Swap Left and Right**: 왼쪽과 오른쪽을 바꾼다. 추가와 삭제도 함께 뒤집힌다.
 - **Refresh**: 다시 비교한다. Commit 비교는 working tree가 바뀌면 자동으로 다시 계산한다.
 - **View as Tree / List**: 폴더 트리 보기와 평면 목록 보기를 전환한다.
+- **Hide / Show Renames Without Content Changes**: 경로만 바뀌고 내용은 그대로인 rename을 숨기거나 보인다(비교가 열려 있으면 항상 보이고, rename이 없으면 비활성으로 표시된다). 보이는 상태에서는 이런 항목이 흐린 회색으로 표시된다.
 - **Clear Comparison**: 비교를 지운다.
+
+`...` 메뉴:
+
+- **Open All Changes**: 전체 변경을 multi-diff editor 하나로 이어서 본다.
+- **Swap Left and Right**: 왼쪽과 오른쪽을 바꾼다. 추가와 삭제도 함께 뒤집힌다.
+- **Collapse All / Expand All**: 트리의 폴더를 모두 접거나 펼친다(트리 보기에서만).
 
 ## 설정
 
 | 설정 | 기본값 | 설명 |
 | --- | --- | --- |
 | `treediff.viewMode` | `tree` | `tree` 또는 `list` |
+| `treediff.hideUnchangedRenames` | `false` | 내용 변화 없는 rename을 숨긴다 |
 | `treediff.folderCompare.excludeNames` | `[".git", "node_modules", ".DS_Store"]` | 폴더 비교에서 건너뛸 이름. 경로의 모든 segment에 대해 일치 여부를 본다 |
 | `treediff.git.includeUntracked` | `true` | Commit 비교에 untracked 파일을 추가된 파일로 포함 |
 

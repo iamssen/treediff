@@ -2,7 +2,7 @@
   "name": "treediff",
   "displayName": "TreeDiff",
   "description": "Compare a commit with the working tree, or two folders, as a file list that opens VS Code's diff editor.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "iamssen",
   "author": {
     "name": "SSen"
@@ -117,6 +117,32 @@
         "title": "Clear Comparison",
         "category": "TreeDiff",
         "icon": "$(clear-all)"
+      },
+      {
+        "command": "treediff.collapseAll",
+        "title": "Collapse All",
+        "category": "TreeDiff",
+        "icon": "$(collapse-all)"
+      },
+      {
+        "command": "treediff.expandAll",
+        "title": "Expand All",
+        "category": "TreeDiff",
+        "icon": "$(expand-all)"
+      },
+      {
+        "command": "treediff.hideUnchangedRenames",
+        "title": "Hide Renames Without Content Changes",
+        "category": "TreeDiff",
+        "icon": "$(filter)",
+        "enablement": "treediff.hasRenames"
+      },
+      {
+        "command": "treediff.showUnchangedRenames",
+        "title": "Show Renames Without Content Changes",
+        "category": "TreeDiff",
+        "icon": "$(filter-filled)",
+        "enablement": "treediff.hasRenames"
       }
     ],
     "menus": {
@@ -146,34 +172,34 @@
       ],
       "view/title": [
         {
-          "command": "treediff.openAllChanges",
-          "when": "view == treediff.changes && treediff.hasEntries",
-          "group": "navigation@1"
-        },
-        {
-          "command": "treediff.swap",
-          "when": "view == treediff.changes && treediff.hasComparison",
-          "group": "navigation@2"
-        },
-        {
           "command": "treediff.refresh",
           "when": "view == treediff.changes && treediff.hasComparison",
-          "group": "navigation@3"
+          "group": "navigation@1"
         },
         {
           "command": "treediff.viewAsList",
           "when": "view == treediff.changes && treediff.viewMode == tree",
-          "group": "navigation@4"
+          "group": "navigation@2"
         },
         {
           "command": "treediff.viewAsTree",
           "when": "view == treediff.changes && treediff.viewMode == list",
-          "group": "navigation@4"
+          "group": "navigation@2"
+        },
+        {
+          "command": "treediff.hideUnchangedRenames",
+          "when": "view == treediff.changes && treediff.hasComparison && !treediff.hideUnchangedRenames",
+          "group": "navigation@3"
+        },
+        {
+          "command": "treediff.showUnchangedRenames",
+          "when": "view == treediff.changes && treediff.hasComparison && treediff.hideUnchangedRenames",
+          "group": "navigation@3"
         },
         {
           "command": "treediff.clear",
           "when": "view == treediff.changes && treediff.hasComparison",
-          "group": "navigation@5"
+          "group": "navigation@4"
         },
         {
           "command": "treediff.compareCommitWithWorkingTree",
@@ -184,6 +210,26 @@
           "command": "treediff.compareFolders",
           "when": "view == treediff.changes",
           "group": "1_new@2"
+        },
+        {
+          "command": "treediff.openAllChanges",
+          "when": "view == treediff.changes && treediff.hasEntries",
+          "group": "2_changes@1"
+        },
+        {
+          "command": "treediff.swap",
+          "when": "view == treediff.changes && treediff.hasComparison",
+          "group": "2_changes@2"
+        },
+        {
+          "command": "treediff.collapseAll",
+          "when": "view == treediff.changes && treediff.hasEntries && treediff.viewMode == tree",
+          "group": "3_tree@1"
+        },
+        {
+          "command": "treediff.expandAll",
+          "when": "view == treediff.changes && treediff.hasEntries && treediff.viewMode == tree",
+          "group": "3_tree@2"
         }
       ],
       "view/item/context": [
@@ -246,6 +292,22 @@
         {
           "command": "treediff.viewAsList",
           "when": "treediff.viewMode == tree"
+        },
+        {
+          "command": "treediff.collapseAll",
+          "when": "treediff.hasEntries && treediff.viewMode == tree"
+        },
+        {
+          "command": "treediff.expandAll",
+          "when": "treediff.hasEntries && treediff.viewMode == tree"
+        },
+        {
+          "command": "treediff.hideUnchangedRenames",
+          "when": "treediff.hasComparison && !treediff.hideUnchangedRenames"
+        },
+        {
+          "command": "treediff.showUnchangedRenames",
+          "when": "treediff.hasComparison && treediff.hideUnchangedRenames"
         }
       ]
     },
@@ -300,6 +362,11 @@
           "type": "boolean",
           "default": true,
           "description": "Include untracked files as added files when comparing a commit with the working tree."
+        },
+        "treediff.hideUnchangedRenames": {
+          "type": "boolean",
+          "default": false,
+          "description": "Hide files that were only renamed or moved, with no content changes, in the Changes view. When shown, they are dimmed."
         }
       }
     }

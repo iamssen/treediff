@@ -14,6 +14,8 @@ export interface DiffEntry {
 	readonly kind: ChangeKind;
 	readonly left?: vscode.Uri;
 	readonly right?: vscode.Uri;
+	/** rename인데 왼쪽과 오른쪽의 내용이 같으면 true. 경로만 바뀐 항목이다. */
+	readonly contentUnchanged?: boolean;
 }
 
 /**
@@ -57,6 +59,7 @@ export function swapEntry(entry: DiffEntry): DiffEntry {
 		kind: swappedKind[entry.kind],
 		left: entry.right,
 		right: entry.left,
+		...(entry.contentUnchanged === undefined ? {} : { contentUnchanged: entry.contentUnchanged }),
 	};
 }
 

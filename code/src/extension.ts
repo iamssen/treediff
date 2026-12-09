@@ -167,6 +167,12 @@ export function activate(context: vscode.ExtensionContext): TreeDiffExports {
 	register('treediff.refresh', () => view.refresh());
 	register('treediff.swap', () => view.swap());
 	register('treediff.clear', () => view.clear());
+	register('treediff.collapseAll', () => view.collapseAll());
+	register('treediff.expandAll', () => view.expandAll());
+	const setHideRenames = (value: boolean) =>
+		vscode.workspace.getConfiguration('treediff').update('hideUnchangedRenames', value, vscode.ConfigurationTarget.Global);
+	register('treediff.hideUnchangedRenames', () => setHideRenames(true));
+	register('treediff.showUnchangedRenames', () => setHideRenames(false));
 	register('treediff.viewAsTree', () =>
 		vscode.workspace.getConfiguration('treediff').update('viewMode', 'tree', vscode.ConfigurationTarget.Global));
 	register('treediff.viewAsList', () =>

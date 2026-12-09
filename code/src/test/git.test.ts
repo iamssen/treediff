@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { ChangeDecorationProvider } from '../changesView';
 import { GitWorkingTreeComparison } from '../gitComparison';
 import {
 	activeDiffInput,
@@ -142,6 +143,54 @@ suite('Git comparison', () => {
 		await vscode.commands.executeCommand('treediff.swap');
 		const swapped = entry(exports, 'old-name.txt');
 		assert.deepStrictEqual([swapped.kind, swapped.originalPath], ['renamed', 'docs/new-name.txt']);
+	});
+
+	test('dims and filters renames without content changes', async () => {
+		const exports = await getExports();
+		const repo = initRepo('treediff-pure-rename-');
+		write(repo, 'pure.txt', 'same content\n'.repeat(10));
+		write(repo, 'edited.txt', 'edited content\n'.repeat(10));
+		write(repo, 'keep.txt', 'keep\n');
+		const base = commitAll(repo, 'base');
+
+		fs.mkdirSync(path.join(repo, 'moved'));
+		git(repo, 'mv', 'pure.txt', 'moved/pure.txt');
+		git(repo, 'mv', 'edited.txt', 'moved/edited.txt');
+		write(repo, 'moved/edited.txt', 'edited content\n'.repeat(10) + 'one more line\n');
+		write(repo, 'keep.txt', 'changed\n');
+
+		const repository = await openRepository(await getGit(), repo);
+		await compareFromGraph(repository.rootUri, base);
+
+		try {
+			assert.strictEqual(entry(exports, 'moved/pure.txt').contentUnchanged, true);
+			assert.strictEqual(entry(exports, 'moved/edited.txt').contentUnchanged, false);
+			assert.strictEqual(entry(exports, 'keep.txt').contentUnchanged, undefined);
+
+			const decorationOf = (entryPath: string) => {
+				const node = exports.view.getChildren().flatMap(root => [root, ...exports.view.getChildren(root)])
+					.find(item => item.type === 'file' && item.entry.path === entryPath)!;
+				const item = exports.view.getTreeItem(node);
+				return new ChangeDecorationProvider().provideFileDecoration(item.resourceUri!);
+			};
+			assert.strictEqual(decorationOf('moved/pure.txt')?.badge, 'R');
+			assert.strictEqual((decorationOf('moved/pure.txt')?.color as { id: string }).id, 'disabledForeground');
+			assert.strictEqual((decorationOf('moved/edited.txt')?.color as { id: string }).id, 'gitDecoration.renamedResourceForeground');
+
+			// 필터를 켜면 경로만 바뀐 rename만 빠진다.
+			await vscode.commands.executeCommand('treediff.hideUnchangedRenames');
+			await waitFor(() => !('moved/pure.txt' in kinds(exports)), 'filter to hide the pure rename');
+			assert.deepStrictEqual(kinds(exports), { 'moved/edited.txt': 'renamed', 'keep.txt': 'modified' });
+
+			// swap해도 판정은 유지된다.
+			await vscode.commands.executeCommand('treediff.swap');
+			await vscode.commands.executeCommand('treediff.showUnchangedRenames');
+			await waitFor(() => 'pure.txt' in kinds(exports), 'filter to show the pure rename');
+			assert.strictEqual(entry(exports, 'pure.txt').contentUnchanged, true);
+			await vscode.commands.executeCommand('treediff.swap');
+		} finally {
+			await setConfig('hideUnchangedRenames', undefined);
+		}
 	});
 
 	test('handles unusual file names and nested folders', async () => {

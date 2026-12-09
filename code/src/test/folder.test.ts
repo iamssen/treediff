@@ -104,6 +104,25 @@ suite('Folder comparison', () => {
 		}
 	});
 
+	test('Expand All re-renders the folders as expanded and Collapse All runs', async () => {
+		const exports = await getExports();
+		const left = tempDir('treediff-expand-left-');
+		const right = tempDir('treediff-expand-right-');
+		write(right, 'a/b/one.txt', '1');
+		write(right, 'c/two.txt', '2');
+		await compare(left, right);
+
+		const folderIds = () => exports.view.getChildren().map(node => exports.view.getTreeItem(node).id);
+		const before = folderIds();
+		await vscode.commands.executeCommand('treediff.collapseAll');
+		await vscode.commands.executeCommand('treediff.expandAll');
+		const after = folderIds();
+		assert.strictEqual(after.length, before.length);
+		assert.notDeepStrictEqual(after, before);
+		const item = exports.view.getTreeItem(exports.view.getChildren()[0]);
+		assert.strictEqual(item.collapsibleState, vscode.TreeItemCollapsibleState.Expanded);
+	});
+
 	test('rejects a selection that is not two folders', async () => {
 		const exports = await getExports();
 		const left = tempDir('treediff-reject-left-');
