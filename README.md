@@ -1,18 +1,22 @@
 # TreeDiff
 
-VS Code / Cursor에서 두 가지를 비교해서 **파일 목록**으로 보여주고, 파일을 누르면 VS Code 기본 diff editor를 여는 extension.
+**English** | [한국어](README.kr.md)
 
-- **Commit ↔ Working Tree**: Source Control Graph에서 commit을 우클릭 → `Compare with Working Tree (TreeDiff)`
-- **Folder ↔ Folder**: Explorer에서 폴더 두 개를 선택하고 우클릭 → `Compare Folders (TreeDiff)`
+![TreeDiff preview](preview.webp)
 
-목록은 Activity Bar의 **TreeDiff** 아이콘 안의 `Changes` view에 나온다. 추가(A), 삭제(D), 변경(M), 이름 변경(R)이 git 색상으로 표시된다.
+A VS Code / Cursor extension that compares two things, shows the result as a **file list**, and opens VS Code's built-in diff editor when you click a file.
 
-## 설치
+- **Commit ↔ Working Tree**: In the Source Control Graph, right-click a commit → `Compare with Working Tree (TreeDiff)`
+- **Folder ↔ Folder**: In the Explorer, select two folders and right-click → `Compare Folders (TreeDiff)`
 
-Marketplace에는 올리지 않고 GitHub Release에 vsix를 올린다. 이유는 [code/SPEC.md](code/SPEC.md) 참고.
+The list appears in the `Changes` view under the **TreeDiff** icon in the Activity Bar. Added (A), deleted (D), modified (M), and renamed (R) files are shown with git colors.
 
-1. [Releases](https://github.com/iamssen/treediff/releases)에서 `treediff-<version>.vsix`를 받는다.
-2. 설치한다.
+## Installation
+
+This extension is not published to the Marketplace; the vsix is attached to a GitHub Release instead. The Source Control Graph menu relies on a proposed API that no Marketplace extension is currently allowed to use (see below).
+
+1. Download `treediff-<version>.vsix` from [Releases](https://github.com/iamssen/treediff/releases).
+2. Install it.
 
 ```bash
 code --install-extension treediff-0.0.1.vsix
@@ -22,58 +26,59 @@ code --install-extension treediff-0.0.1.vsix
 cursor --install-extension treediff-0.0.1.vsix
 ```
 
-### Source Control Graph 메뉴 켜기
+### Enabling the Source Control Graph menu
 
-Graph의 commit 우클릭 메뉴(`scm/historyItem/context`)는 VS Code의 **proposed API**다. 따로 허용하지 않으면 이 메뉴 항목만 안 보이고, 나머지 기능은 그대로 동작한다.
+The commit context menu in the Graph (`scm/historyItem/context`) is a **proposed API** in VS Code. Unless you allow it, only this menu item is missing; everything else works as usual.
 
-1. Command Palette → `Preferences: Configure Runtime Arguments`를 실행한다. `argv.json`이 열린다.
-2. 다음 항목을 추가한다.
+1. Run `Preferences: Configure Runtime Arguments` from the Command Palette. `argv.json` opens.
+2. Add the following entry.
 
    ```jsonc
    "enable-proposed-api": ["iamssen.treediff"]
    ```
 
-3. 에디터를 완전히 종료했다가 다시 연다. Reload Window로는 적용되지 않는다.
+3. Quit the editor completely and reopen it. Reload Window is not enough.
 
-파일 위치: VS Code는 `~/.vscode/argv.json`, Cursor는 `~/.cursor/argv.json`.
+File location: `~/.vscode/argv.json` for VS Code, `~/.cursor/argv.json` for Cursor.
 
-> Cursor 3.33은 명령줄 인자 `--enable-proposed-api iamssen.treediff`로 실행했을 때 이 proposal을 거부하지 않았다(통합 테스트로 확인). `argv.json` 설정으로 켜지는지와 Graph 화면에 메뉴가 실제로 뜨는지는 아직 확인하지 않았다.
+> Cursor 3.33 did not reject this proposal when launched with the command-line argument `--enable-proposed-api iamssen.treediff` (confirmed by an integration test). We have not yet verified that the `argv.json` setting enables it, or that the menu actually appears in the Graph view.
 
-## 사용법
+## Usage
 
-| 진입점 | 동작 |
+| Entry point | Action |
 | --- | --- |
-| Source Control Graph → commit 우클릭 → `Compare with Working Tree (TreeDiff)` | 그 commit과 현재 working tree 비교 |
-| Command Palette → `TreeDiff: Compare Commit with Working Tree...` | commit 목록에서 고르거나 branch, tag, hash를 직접 입력 |
-| Explorer → 폴더 두 개 선택 → 우클릭 → `Compare Folders (TreeDiff)` | 선택한 두 폴더 비교 |
-| Explorer → 폴더 우클릭 → `Select Folder for Compare` → 다른 폴더 우클릭 → `Compare with Selected Folder` | 멀리 떨어진 두 폴더 비교 |
-| Command Palette → `TreeDiff: Compare Folders...` | 폴더 선택 다이얼로그로 비교. 워크스페이스 밖 폴더도 가능 |
+| Source Control Graph → right-click a commit → `Compare with Working Tree (TreeDiff)` | Compare that commit with the current working tree |
+| Command Palette → `TreeDiff: Compare Commit with Working Tree...` | Pick from a commit list, or type a branch, tag, or hash |
+| Explorer → select two folders → right-click → `Compare Folders (TreeDiff)` | Compare the two selected folders |
+| Explorer → right-click a folder → `Select Folder for Compare` → right-click another folder → `Compare with Selected Folder` | Compare two folders that are far apart |
+| Command Palette → `TreeDiff: Compare Folders...` | Compare using a folder picker dialog. Folders outside the workspace work too |
 
-`Changes` view 상단 버튼:
+Buttons at the top of the `Changes` view:
 
-- **Refresh**: 다시 비교한다. Commit 비교는 working tree가 바뀌면 자동으로 다시 계산한다.
-- **View as Tree / List**: 폴더 트리 보기와 평면 목록 보기를 전환한다.
-- **Hide / Show Renames Without Content Changes**: 경로만 바뀌고 내용은 그대로인 rename을 숨기거나 보인다(비교가 열려 있으면 항상 보이고, rename이 없으면 비활성으로 표시된다). 보이는 상태에서는 이런 항목이 흐린 회색으로 표시된다.
-- **Clear Comparison**: 비교를 지운다.
+- **Refresh**: Run the comparison again. A commit comparison is recomputed automatically when the working tree changes.
+- **View as Tree / List**: Switch between a folder tree and a flat list.
+- **Hide / Show Renames Without Content Changes**: Hide or show renames where only the path changed and the content is identical (always shown while a comparison is open, and disabled when there are no renames). While shown, such entries are dimmed gray.
+- **Clear Comparison**: Clear the comparison.
 
-`...` 메뉴:
+`...` menu:
 
-- **Open All Changes**: 전체 변경을 multi-diff editor 하나로 이어서 본다.
-- **Swap Left and Right**: 왼쪽과 오른쪽을 바꾼다. 추가와 삭제도 함께 뒤집힌다.
-- **Collapse All / Expand All**: 트리의 폴더를 모두 접거나 펼친다(트리 보기에서만).
+- **Open All Changes**: View all changes in a single multi-diff editor.
+- **Swap Left and Right**: Swap the left and right sides. Additions and deletions are flipped as well.
+- **Collapse All / Expand All**: Collapse or expand all folders in the tree (tree view only).
 
-## 설정
+## Settings
 
-| 설정 | 기본값 | 설명 |
+| Setting | Default | Description |
 | --- | --- | --- |
-| `treediff.viewMode` | `tree` | `tree` 또는 `list` |
-| `treediff.hideUnchangedRenames` | `false` | 내용 변화 없는 rename을 숨긴다 |
-| `treediff.folderCompare.excludeNames` | `[".git", "node_modules", ".DS_Store"]` | 폴더 비교에서 건너뛸 이름. 경로의 모든 segment에 대해 일치 여부를 본다 |
-| `treediff.git.includeUntracked` | `true` | Commit 비교에 untracked 파일을 추가된 파일로 포함 |
+| `treediff.viewMode` | `tree` | `tree` or `list` |
+| `treediff.hideUnchangedRenames` | `false` | Hide renames with no content changes |
+| `treediff.folderCompare.excludeNames` | `[".git", "node_modules", ".DS_Store"]` | Names to skip in folder comparison. Every path segment is checked for a match |
+| `treediff.git.includeUntracked` | `true` | Include untracked files as added files in commit comparison |
 
-## 개발
+<details>
+<summary>Development</summary>
 
-구현 코드와 npm 패키지는 `code/`에 있다. npm 명령은 `code/`에서 실행한다. 작업 방식은 [shapeflow](AGENTS.md)를 따르고, 지난 작업 기록은 `shape/closed/`에 있다.
+The implementation and the npm package live in `code/`. Run npm commands from `code/`. Work follows shapeflow, and records of past work are in `shape/closed/`.
 
 ```bash
 cd code
@@ -87,9 +92,9 @@ npm install
 npm run compile
 ```
 
-VS Code에서 `F5`(Run Extension)를 누르면 Extension Development Host가 뜬다. 개발 모드에서는 stable VS Code라도 proposed API가 허용되지 않는다. 그래서 Graph 메뉴까지 보려면 `.vscode/launch.json`의 args에 `--enable-proposed-api=iamssen.treediff`가 들어 있어야 한다. 현재 설정에 이미 들어 있다.
+Press `F5` (Run Extension) in VS Code to launch the Extension Development Host. In development mode, proposed APIs are not allowed even on stable VS Code, so to see the Graph menu, `.vscode/launch.json` must include `--enable-proposed-api=iamssen.treediff` in its args. It is already set.
 
-통합 테스트는 설치된 VS Code나 Cursor로 실행한다. 테스트용 폴더와 git repo는 테스트가 임시 폴더에 직접 만든다.
+Integration tests run with an installed VS Code or Cursor. The tests create the test folders and git repos themselves in a temporary directory.
 
 ```bash
 VSCODE_TEST_EXECUTABLE="/Applications/Visual Studio Code.app/Contents/MacOS/Code" npm test
@@ -99,10 +104,13 @@ VSCODE_TEST_EXECUTABLE="/Applications/Visual Studio Code.app/Contents/MacOS/Code
 VSCODE_TEST_EXECUTABLE="/Applications/Cursor.app/Contents/MacOS/Cursor" npm test
 ```
 
-## 릴리스
+</details>
 
-1. `code/package.json`의 `version`과 `code/CHANGELOG.md`를 갱신하고 commit한다.
-2. 태그를 push한다. GitHub Actions(`.github/workflows/release.yml`)가 vsix를 빌드해서 Release에 첨부한다.
+<details>
+<summary>Release</summary>
+
+1. Update `version` in `code/package.json` and `code/CHANGELOG.md`, then commit.
+2. Push a tag. GitHub Actions (`.github/workflows/release.yml`) builds the vsix and attaches it to the Release.
 
 ```bash
 git tag v0.0.1
@@ -112,8 +120,10 @@ git tag v0.0.1
 git push origin main v0.0.1
 ```
 
-태그가 `code/package.json`의 version과 다르면 workflow가 실패한다.
+The workflow fails if the tag differs from the version in `code/package.json`.
 
-Release를 만들지 않고 workflow만 확인하려면 Actions 화면에서 `Release` workflow를 수동 실행한다. lint와 패키징까지만 한다.
+To check the workflow without creating a Release, run the `Release` workflow manually from the Actions page. It only runs lint and packaging.
 
-로컬에서 vsix만 만들려면 `code/`에서 `npm run package`를 실행한다.
+To build just the vsix locally, run `npm run package` in `code/`.
+
+</details>
